@@ -425,7 +425,12 @@ function dropBelowHeader() {
   while (header.parentElement && header.parentElement !== document.body && header.parentElement.getBoundingClientRect().height < 100) {
     header = header.parentElement;
   }
-  const target = header.getBoundingClientRect().bottom + 8;
+  let target = header.getBoundingClientRect().bottom + 8;
+  // On search results, the section's own grid header ("Top results") floats
+  // above it too; clear whichever of the two reaches lower.
+  const gridHeader = section.parentElement?.querySelector(':scope > .docs-homescreen-floater-grid-header');
+  const g = gridHeader?.getBoundingClientRect();
+  if (g?.height && g.top <= section.getBoundingClientRect().top) target = Math.max(target, g.bottom + 8);
   const margin = parseFloat(getComputedStyle(section).marginTop) + target - section.getBoundingClientRect().top;
   setVar('--dhp-top', `${Math.max(0, Math.round(margin))}px`);
 }
@@ -440,6 +445,11 @@ function closeGapBelow() {
   const header = section.parentElement?.querySelector(':scope > .docs-homescreen-floater-grid-header');
   const content = [...grid.children].map((el) => el.getBoundingClientRect()).filter((r) => r.height);
   if (!header || !content.length) return;
+  // That header is above the section on search results (see dropBelowHeader): no gap to close.
+  if (header.getBoundingClientRect().top <= section.getBoundingClientRect().top) {
+    section.style.removeProperty('--dhp-bottom');
+    return;
+  }
   const bottom = Math.max(...content.map((r) => r.bottom));
   const extra = header.getBoundingClientRect().top - (bottom + GAP_ABOVE_RECENT);
   const margin = parseFloat(getComputedStyle(section).marginBottom) - extra;

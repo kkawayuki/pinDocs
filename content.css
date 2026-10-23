@@ -1,6 +1,8 @@
 /* Pin button, top-right of each document card. Shown on hover, or always once pinned. */
 .docs-homescreen-grid-item {
   position: relative;
+  /* Keeps the pin's z-index inside its card, so it scrolls under the page's search bar. */
+  isolation: isolate;
 }
 
 .dhp-pin {
