@@ -11,30 +11,25 @@
     input[type=range] { width: 100%; accent-color: #1a73e8; }
     button { padding: 6px; border: 0; border-radius: 6px; background: #f1f3f4; color: #202124; cursor: pointer; }
     button:hover { background: #e8eaed; }
-    #reset, #pinCurrent { width: 100%; margin-top: 8px; }
-    #pinCurrent { background: #1a73e8; color: #fff; }
-    #pinCurrent:hover { background: #1765cc; }
-    #pins { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
-    #pins li { display: flex; align-items: center; gap: 6px; }
-    #pins a { flex: 1; min-width: 0; padding: 6px 4px; border-radius: 6px; color: #1a0dab; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    #pins a:hover { background: #f1f3f4; }
-    #pins button { flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: none; color: #5f6368; font-size: 16px; line-height: 1; }
-    #pins button:hover { background: #e8eaed; }
-    #empty { margin: 0; color: #5f6368; }
+    #reset { width: 100%; margin-top: 8px; }
+    .switch { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .switch input { appearance: none; position: relative; width: 32px; height: 18px; margin: 0; border-radius: 9px; background: #dadce0; cursor: pointer; transition: background 0.15s; }
+    .switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+    .switch input:checked { background: #1a73e8; }
+    .switch input:checked::after { left: 16px; }
+    .note { margin: 6px 0 0; color: #5f6368; }
   </style>
 </head>
 <body>
   <section>
-    <h1>Pinned docs</h1>
-    <ul id="pins"></ul>
-    <p id="empty">Nothing pinned yet. Hover a document on the Docs home page and click its pin.</p>
-    <button id="pinCurrent" hidden></button>
+    <label class="switch"><h1 style="margin: 0">PinDocs</h1><input id="enabled" type="checkbox"></label>
+    <p class="note">Toggle pinned docs view</p>
   </section>
   <section>
-    <h1>Preview height</h1>
+    <h1>Doc preview height</h1>
     <div class="row"><span>Thumbnail height</span><span id="value"></span></div>
     <input id="slider" type="range" min="60" max="400" step="10">
-    <button id="reset">Reset to Google's default</button>
+    <button id="reset">Reset to default</button>
   </section>
   <script src="popup.js"></script>
 </body>

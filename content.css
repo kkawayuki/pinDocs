@@ -5,6 +5,12 @@
   isolation: isolate;
 }
 
+/* Isolation also traps Google's "More actions" menu inside its card, so later
+   cards paint over it; lift the card whose menu is open. */
+.docs-homescreen-grid-item:focus-within {
+  z-index: 1;
+}
+
 .dhp-pin {
   position: absolute;
   top: 6px;
@@ -39,16 +45,6 @@
 .dhp-pin.dhp-pinned {
   fill: #1a73e8;
   border-color: #1a73e8;
-}
-
-/* Google's "Start a new document" section, replaced by the New document card. */
-.dhp-hidden {
-  display: none !important;
-}
-
-/* Pinned docs' own cards in Recent documents: they show in Pinned documents instead. */
-.dhp-hidden-card {
-  display: none !important;
 }
 
 /* "Pinned documents", above "Recent documents". Set by content.js:

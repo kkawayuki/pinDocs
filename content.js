@@ -474,10 +474,31 @@ function schedule() {
   });
 }
 
-chrome.storage.local.get({ pins: [], previewHeight: null }, (data) => {
+// Traditional view: Google's own page, with the extension's additions hidden
+// and previews at Google's size. Otherwise hides Google's "Start a new
+// document" section (replaced by the New document card) and pinned docs' own
+// cards in Recent documents (they show in Pinned documents instead).
+// A <style> element, since Google's scripts may rewrite <html>'s classes.
+let previewHeight = null;
+let traditional = false;
+function applyView() {
+  let style = document.getElementById('dhp-view');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'dhp-view';
+    document.head.appendChild(style);
+  }
+  style.textContent = traditional
+    ? '#dhp-pinned, .dhp-pin { display: none !important; }'
+    : '.dhp-hidden, .dhp-hidden-card { display: none !important; }';
+  applyHeight(traditional ? null : previewHeight);
+  schedule(); // re-measure the section's alignment once it's visible again
+}
+
+chrome.storage.local.get({ pins: [], previewHeight: null, traditional: false }, (data) => {
   pins = data.pins;
-  applyHeight(data.previewHeight);
-  schedule();
+  ({ previewHeight, traditional } = data);
+  applyView();
   // Cards are added as the list loads and as you scroll, and their previews
   // (which hold the doc id) load in as they come into view.
   new MutationObserver(schedule).observe(document.body, {
@@ -493,7 +514,9 @@ window.addEventListener('resize', schedule);
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (changes.previewHeight) applyHeight(changes.previewHeight.newValue);
+  if (changes.previewHeight) previewHeight = changes.previewHeight.newValue;
+  if (changes.traditional) traditional = changes.traditional.newValue;
+  if (changes.previewHeight || changes.traditional) applyView();
   if (changes.pins) {
     pins = changes.pins.newValue || [];
     schedule();
