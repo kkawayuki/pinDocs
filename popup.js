@@ -2,11 +2,10 @@
 
 const enabled = document.getElementById('enabled');
 chrome.storage.local.get({ traditional: false }, (data) => (enabled.checked = !data.traditional));
-// Turning it on applies live. Turning it off reloads the tab if it's the Docs
-// home page, since Google's templates row was laid out while hidden.
+// Either way, reloads the tab if it's the Docs home page so the change applies
+// cleanly (Google's templates row, for one, was laid out while hidden).
 enabled.addEventListener('change', async () => {
   await chrome.storage.local.set({ traditional: !enabled.checked });
-  if (enabled.checked) return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (/^https:\/\/docs\.google\.com\/document\/(?!(u\/\d+\/)?d\/)/.test(tab?.url || '')) chrome.tabs.reload(tab.id);
 });

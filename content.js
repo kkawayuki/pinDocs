@@ -380,7 +380,14 @@ function alignSection() {
   const [first, firstRect] = cards[0];
   const firstRow = cards.filter(([, r]) => Math.abs(r.top - firstRect.top) < 1);
   const left = Math.min(...firstRow.map(([, r]) => r.left));
-  const right = Math.max(...firstRow.map(([, r]) => r.right));
+  // The grid's right edge, not just the last card's: with only a card or two
+  // in Recent documents, the first row doesn't span the grid.
+  const fcs = getComputedStyle(first);
+  const box = first.parentElement.getBoundingClientRect();
+  const right = Math.max(
+    ...firstRow.map(([, r]) => r.right),
+    box.right - parseFloat(getComputedStyle(first.parentElement).paddingRight) - parseFloat(fcs.marginRight)
+  );
   // Shift the section's current left margin by however far it is from the cards.
   const margin = parseFloat(getComputedStyle(section).marginLeft) + left - section.getBoundingClientRect().left;
   // Only written when they change, since the page observer also watches style attributes.
