@@ -10,6 +10,26 @@ enabled.addEventListener('change', async () => {
   if (/^https:\/\/docs\.google\.com\/document\/(?!(u\/\d+\/)?d\/)/.test(tab?.url || '')) chrome.tabs.reload(tab.id);
 });
 
+// --- Share pins across accounts ---------------------------------------------
+
+const share = document.getElementById('share');
+chrome.storage.local.get({ sharePins: false }, (data) => (share.checked = data.sharePins));
+// Turning it on fills the shared list with every account's pins. The accounts'
+// own lists aren't touched, so turning it off brings them back.
+share.addEventListener('change', async () => {
+  if (!share.checked) {
+    await chrome.storage.local.set({ sharePins: false });
+    return;
+  }
+  const data = await chrome.storage.local.get(null);
+  const lists = Object.keys(data).filter((key) => key === 'pins' || (key.startsWith('pins:') && key !== 'pins:shared'));
+  const shared = new Map();
+  for (const key of ['pins:shared', ...lists]) {
+    for (const pin of data[key] || []) if (!shared.has(pin.id)) shared.set(pin.id, pin);
+  }
+  await chrome.storage.local.set({ sharePins: true, 'pins:shared': [...shared.values()] });
+});
+
 // --- Preview height ---------------------------------------------------------
 
 const slider = document.getElementById('slider');

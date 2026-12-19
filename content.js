@@ -126,8 +126,52 @@ function togglePin(id, card) {
 
 function savePins(next) {
   pins = next;
-  chrome.storage.local.set({ pins });
+  chrome.storage.local.set({ [pinsKey]: pins });
 }
+
+// --- Pins per Google account ------------------------------------------------
+
+// Each account's pins are stored under their own key, by the email on the
+// page's account button. The number in /document/u/1/ depends on the order
+// accounts were signed in, so it's only used if no email turns up in time.
+// With "Share pins across accounts" on (in the popup), every account uses the
+// one shared list instead, and its own list is left as it was.
+let pinsKey = null; // null until the account is known and its pins are loaded
+let requestedKey = null;
+let accountWaitOver = false;
+let email = null;
+let sharePins = null; // null until the setting is loaded
+
+function accountEmail() {
+  const button = document.querySelector('a[href*="accounts.google.com"][aria-label*="@"]');
+  return button?.getAttribute('aria-label').match(/[^\s()（）:]+@[^\s()（）]+/)?.[0].toLowerCase() || null;
+}
+
+function loadAccountPins() {
+  if (sharePins === null) return;
+  if (!sharePins) email ||= accountEmail();
+  if (!sharePins && !email && !accountWaitOver) return;
+  const account = email || `u/${location.pathname.match(/^\/document\/u\/(\d+)/)?.[1] || 0}`;
+  const key = sharePins ? 'pins:shared' : `pins:${account}`;
+  if (key === requestedKey) return;
+  requestedKey = key;
+  chrome.storage.local.get([key, 'pins'], (data) => {
+    if (key !== requestedKey) return; // the email turned up or the setting changed meanwhile
+    pinsKey = key;
+    pins = data[key] || [];
+    // Pins saved before they were per account go to the first account opened.
+    if (!sharePins && email && !data[key] && data.pins?.length) {
+      savePins(data.pins);
+      chrome.storage.local.remove('pins');
+    }
+    schedule();
+  });
+}
+
+setTimeout(() => {
+  accountWaitOver = true;
+  schedule();
+}, 3000);
 
 // --- "Pinned documents" section ---------------------------------------------
 
@@ -475,6 +519,8 @@ function schedule() {
   scheduled = true;
   requestAnimationFrame(() => {
     scheduled = false;
+    loadAccountPins();
+    if (!pinsKey) return; // runs again once the pins are loaded
     renderSection();
     updateCards();
     placeSection();
@@ -502,9 +548,8 @@ function applyView() {
   schedule(); // re-measure the section's alignment once it's visible again
 }
 
-chrome.storage.local.get({ pins: [], previewHeight: null, traditional: false }, (data) => {
-  pins = data.pins;
-  ({ previewHeight, traditional } = data);
+chrome.storage.local.get({ previewHeight: null, traditional: false, sharePins: false }, (data) => {
+  ({ previewHeight, traditional, sharePins } = data);
   applyView();
   // Cards are added as the list loads and as you scroll, and their previews
   // (which hold the doc id) load in as they come into view.
@@ -524,8 +569,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.previewHeight) previewHeight = changes.previewHeight.newValue;
   if (changes.traditional) traditional = changes.traditional.newValue;
   if (changes.previewHeight || changes.traditional) applyView();
-  if (changes.pins) {
-    pins = changes.pins.newValue || [];
+  if (changes.sharePins) {
+    sharePins = changes.sharePins.newValue;
+    schedule();
+  }
+  if (pinsKey && changes[pinsKey]) {
+    pins = changes[pinsKey].newValue || [];
     schedule();
   }
 });
